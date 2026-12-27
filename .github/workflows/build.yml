@@ -1,0 +1,34 @@
+name: Build Selena 64 N64 ROM
+
+on:
+  push:
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    container:
+      image: ghcr.io/dragonminded/libdragon:latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Install libdragon (preview branch with OpenGL & audio)
+        run: |
+          git clone --depth 1 --branch preview https://github.com/DragonMinded/libdragon.git /tmp/libdragon
+          make -C /tmp/libdragon -j$(nproc) install-mk
+          make -C /tmp/libdragon -j$(nproc) install
+          make -C /tmp/libdragon -j$(nproc) tools-install
+
+      - name: Compile selena64.z64 ROM
+        run: |
+          make -j$(nproc)
+          ls -lh selena64.z64
+
+      - name: Upload selena64.z64 Artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: selena64-n64-rom
+          path: selena64.z64
+          if-no-files-found: error
